@@ -1,0 +1,31 @@
+
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.runtime
+    # Run as root for simpler USB permissions; you can create a non-root user if desired
+    user: "0:0"
+    privileged: true  # simplify access to /dev/bus/usb and /dev/video*
+    devices:
+      - "/dev/bus/usb:/dev/bus/usb"
+      # uncomment if you want webcam inside container:
+      # - "/dev/video0:/dev/video0"
+    environment:
+      - DEVICE=MYRIAD
+      - MODEL_XML=models/public/mobilenet-ssd/FP16/mobilenet-ssd.xml
+      # If you want to forward X11 for a GUI window on Linux host:
+      # - DISPLAY=${DISPLAY}
+    volumes:
+      - ./:/app
+      # For X11 GUI on host Linux, also mount the X11 socket:
+      # - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    working_dir: /app
+    command: >
+      bash -lc "
+      python -m pip install -r requirements.txt &&
+      bash scripts/fetch_models.sh &&
+      python -m src.app --headless --output runs/frames
+      "
